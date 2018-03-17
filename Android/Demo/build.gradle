@@ -1,0 +1,218 @@
+apply plugin: 'com.android.application'
+
+def apkName = "CrashSDK"
+
+/**
+ * 获取git上的版本号
+ * @return
+ */
+def gitVersionCode() {
+    def cmd = 'git rev-list HEAD --first-parent --count'
+    return cmd.execute().text.trim()
+}
+
+/**
+ * 获取git上的tag号
+ * @return
+ */
+def gitVersionTag() {
+    def cmd = 'git describe --tags'
+    def version = cmd.execute().text.trim()
+
+    def pattern = "-(\\d+)-g"
+    def matcher = version =~ pattern
+
+    if (matcher) {
+        version = version.substring(0, matcher.start()) + "." + matcher[0][1]
+    } else {
+        version = version + ".0"
+    }
+
+    return version
+}
+
+
+
+android {
+    compileSdkVersion rootProject.ext.sdk.compileSdkVersion
+    buildToolsVersion rootProject.ext.sdk.buildToolsVersion
+
+    defaultConfig {
+        applicationId "jack.com.demo"
+        minSdkVersion 10  //因为bugly最小是10
+        targetSdkVersion rootProject.ext.sdk.targetSdkVersion
+        versionCode rootProject.ext.project.versionCode
+        versionName rootProject.ext.project.versionName
+    }
+
+    lintOptions {
+        abortOnError false
+    }
+
+    signingConfigs {
+        release {
+            storeFile file("CrashSDK.jks")
+            keyAlias "key0"
+            keyPassword "123456"
+            storePassword "123456"
+        }
+    }
+
+    //针对onesdk的接入版本不能用最新
+    compileOptions {
+        sourceCompatibility JavaVersion.VERSION_1_7
+        targetCompatibility JavaVersion.VERSION_1_7
+    }
+
+    buildTypes {
+        debug {
+            minifyEnabled false
+            signingConfig signingConfigs.debug
+            // 为了不和 release 版本冲突
+            // applicationIdSuffix ".debug"
+        }
+
+        release {
+            //默认打混淆包
+            minifyEnabled true
+            signingConfig signingConfigs.release
+            proguardFiles getDefaultProguardFile('proguard-android.txt'), 'proguard-rules.pro'
+
+            //自定义apk安装包名
+            applicationVariants.all { variant ->
+                if (variant.buildType.name.equals('release')) {
+                    //variant.mergedFlavor.versionCode = gitVersionCode()
+                    variant.mergedFlavor.versionName = gitVersionTag()
+
+                    variant.outputs.each { output ->
+                        //重命名
+                        def outputFile = output.outputFile
+                        if (outputFile != null && outputFile.name.endsWith('.apk')) {
+                            def fileName
+                            if (gitVersionCode() == null) {  //本地版本，若hasCode为null
+                                fileName = apkName + "_release_" + rootProject.ext.project.versionName + ".apk"
+                            } else {   //线上版本
+                                fileName = apkName + "_release_" + rootProject.ext.project.versionName + "_" + gitVersionCode() + ".apk"
+                            }
+                            output.outputFile = new File(outputFile.parent, fileName)
+                        }
+                    }
+                }
+            }
+        }
+    }
+
+    sourceSets.main {
+        jniLibs.srcDirs = ["libs"]
+    }
+}
+
+
+
+dependencies {
+    compile 'com.tencent.bugly:crashreport:latest.release'
+    //开发时打开联调
+    compile project(':app')
+}
+
+
+
+
+//////////////////////////////////////打包生成zip////////////////////////////////////////////////
+
+
+//最终打出zip包的名称
+def baseName = "CrashSDK_Android_release_" + rootProject.ext.project.versionName + "_" + gitVersionCode()
+def zipFileName =  baseName + ".zip"
+def destinationRootPath = "$rootDir\\build-result\\Crash_SDK\\"
+
+//混淆的jar包
+task clearFiles(type: Delete, dependsOn: ':app:buildJar') {
+    delete "$rootDir\\build-result\\"
+}
+
+//初始化操作
+task init(dependsOn: clearFiles) {
+    File file = new File("$destinationRootPath")
+    if (file.exists()) {
+        file.delete()
+    }
+    file.mkdir()
+    //创建以下3个目录
+    def paths = ["Demo", "app", "docs"] as String[]
+    println("root:path:root地址是" + file.getAbsolutePath())
+
+    println("========================创建文件夹================================")
+    for (String path : paths) {
+        println("path:" + path)
+        File pathFile = new File(file.getAbsolutePath(), path);
+        if (!pathFile.exists()) {
+            pathFile.mkdir()
+        }
+    }
+    println("=======================创建文件夹over===============================")
+
+    println "执行完函数init"
+}
+
+//拷贝apk文件
+task copyDemo(dependsOn: init) {
+    println("拷贝apk....")
+
+    doLast {
+        //拷贝的apk
+        copy {
+            from "$rootDir\\Demo\\build\\outputs\\apk\\" + baseName + ".apk"
+            into "$destinationRootPath\\Demo"
+        }
+
+        copy {
+            from "$rootDir\\Demo"
+            into "$destinationRootPath\\Demo"
+        }
+    }
+    println "执行函数copy"
+}
+
+//拷贝app文件夹
+task copyLib(dependsOn: copyDemo) {
+    println("执行函数拷贝 Crash_SDK .....")
+    def crashsdkLibPath = "$rootDir\\app"
+    def crashsdkDocDir = "$crashsdkLibPath\\docs"
+
+    def crashsdkDemoPath = "$rootDir\\Demo"
+    def crashsdkLibs = "$crashsdkDemoPath\\libs"
+
+    doLast {
+        println("拷贝 dfgaSDK的文档、jar包.....")
+
+        //copy help.doc
+        copy {
+            from "$crashsdkDocDir"
+            into "$destinationRootPath\\docs"
+        }
+
+        //copy lib
+        copy {
+            from "$crashsdkLibs"
+            into "$destinationRootPath\\Crash_SDK\\libs"
+        }
+    }
+}
+
+//开始打zip包
+task zipLast(type: Zip, dependsOn: copyLib) {
+    from "$destinationRootPath"
+    setArchiveName "$zipFileName"
+    setDestinationDir file("$rootDir\\build-result\\")
+    println("执行函数打zip完毕")
+}
+
+build.finalizedBy zipLast
+
+
+
+
+
+
+
