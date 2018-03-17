@@ -5,7 +5,7 @@
 -keep class org.stenerud.kscrash.JCrash { *; }
 -keep class org.stenerud.kscrash.MonitorType { *; }
 -keep interface org.stenerud.kscrash.IDealWithCrash { *;}
--keep class org.stenerud.kscrash.bean.* { *; }
+-keep class com.wanmei.crash.bean.* { *; }
 -keep class com.wanmei.anr.AnrManager{ *; }
 -keep class com.wanmei.anr.AnrManager$Builder{ *; }
 -keep class com.wanmei.anr.AnrManager$MonitorMode{ *; }
