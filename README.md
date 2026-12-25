@@ -1,6 +1,6 @@
 # CrashSDK 2.0
 
-English | [简体中文](./README.zh-CN.md) | [Architecture Specification](./crashsdk.md) | [Workspace CodeMap](../CODEMAP.md)
+English | [简体中文](./README.zh-CN.md) | [Architecture Specification](./crashsdk.md)
 
 > **Industrial-grade, zero-dependency, 100% Kotlin + C++17 Android Stability & Crash Monitoring SDK** — engineered with a pluggable SPI microkernel, **16KB ELF page alignment** (Android 15+ ready), `mmap` ring-buffer breadcrumbs, `SIGQUIT` + `ApplicationExitInfo` ANR capture, and 4-dimensional OOM diagnostics.
 
