@@ -1,0 +1,55 @@
+# ==============================================================================
+# CrashSDK 2.0 (.gitignore)
+# Android + Kotlin + Gradle + NDK/CMake + macOS/IDE
+# ==============================================================================
+
+# --- Gradle & Kotlin build caches / outputs ---
+.gradle/
+.kotlin/
+build/
+**/build/
+*.apk
+*.aab
+*.ap_
+*.aar
+*.dex
+*.class
+*.jar
+# Keep Gradle Wrapper jar so the project builds out-of-the-box after clone
+!gradle/wrapper/gradle-wrapper.jar
+
+# --- Native / NDK / CMake build artifacts ---
+.cxx/
+**/.cxx/
+.externalNativeBuild/
+**/.externalNativeBuild/
+obj/
+*.o
+*.a
+*.so
+*.d
+
+# --- Local SDK paths & signing secrets ---
+local.properties
+*.jks
+*.keystore
+
+# --- IDE / Android Studio / IntelliJ / VS Code ---
+.idea/
+*.iml
+.vscode/
+.navigation/
+captures/
+output.json
+
+# --- OS & temporary files ---
+.DS_Store
+**/.DS_Store
+._*
+Thumbs.db
+Desktop.ini
+*.log
+*.tmp
+*.bak
+*.swp
+*~
